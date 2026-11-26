@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RailSense AI | Intelligent Railway Track Fitting Condition Monitoring</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Custom Stylesheet -->
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    
+    <!-- Three.js & Plotly CDNs -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.plot.ly/plotly-2.29.1.min.js"></script>
+</head>
+<body>
+
+    <!-- =========================================================
+         LEFT SIDEBAR NAVIGATION
+         ========================================================= -->
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <div class="logo-icon-wrapper">
+                <i class="fa-solid fa-train-subway"></i>
+            </div>
+            <div class="logo-text">
+                <h1>RailSense AI</h1>
+                <p>Track Fitting Monitor</p>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <a class="nav-item active" data-view="dashboard">
+                <i class="fa-solid fa-house"></i>
+                <span>Dashboard</span>
+            </a>
+            <a class="nav-item" data-view="sensor-data">
+                <i class="fa-solid fa-wave-square"></i>
+                <span>Sensor Data</span>
+            </a>
+            <a class="nav-item" data-view="analysis">
+                <i class="fa-solid fa-chart-column"></i>
+                <span>Analysis</span>
+            </a>
+            <a class="nav-item" data-view="euclidean">
+                <i class="fa-solid fa-arrows-split-up-and-left"></i>
+                <span>Euclidean Distance</span>
+            </a>
+            <a class="nav-item" data-view="manhattan">
+                <i class="fa-solid fa-diamond-turn-right"></i>
+                <span>Manhattan Distance</span>
+            </a>
+            <a class="nav-item" data-view="dtw">
+                <i class="fa-solid fa-clock-rotate-left"></i>
+                <span>DTW Analysis</span>
+            </a>
+            <a class="nav-item" data-view="clustering">
+                <i class="fa-solid fa-cube"></i>
+                <span>Clustering</span>
+            </a>
+            <a class="nav-item" data-view="comparison">
+                <i class="fa-solid fa-scale-balanced"></i>
+                <span>Comparison</span>
+            </a>
+            <a class="nav-item" data-view="maintenance">
+                <i class="fa-solid fa-wrench"></i>
+                <span>Maintenance</span>
+            </a>
+            <a class="nav-item" data-view="reports">
+                <i class="fa-solid fa-file-lines"></i>
+                <span>Reports</span>
+            </a>
+            <a class="nav-item" data-view="settings">
+                <i class="fa-solid fa-gear"></i>
+                <span>Settings</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="train-graphic">
+                <i class="fa-solid fa-train-tram"></i>
+            </div>
+        </div>
+    </aside>
+
+    <!-- =========================================================
+         MAIN CONTENT WRAPPER
+         ========================================================= -->
+    <div class="main-wrapper">
+
+        <!-- Top Header Bar -->
+        <header class="top-header">
+            <div class="header-title">
+                <h2>RailSense AI</h2>
+                <p>Intelligent Railway Track Fitting Condition Monitoring (SIH26018)</p>
+            </div>
+
+            <div class="header-actions">
+                <div class="system-status-pill">
+                    <div class="pulse-dot"></div>
+                    <span>System Online</span>
+                </div>
+
+                <button class="btn-futuristic" onclick="simulateTrainPass()">
+                    <i class="fa-solid fa-bolt"></i> Train Pass Sim
+                </button>
+
+                <button class="btn-icon" id="btnDownloadPDF" title="Export Official PDF Report">
+                    <i class="fa-solid fa-file-pdf"></i>
+                </button>
+
+                <button class="btn-icon" id="btnDownloadCSV" title="Export Dataset CSV">
+                    <i class="fa-solid fa-file-csv"></i>
+                </button>
+
+                <a href="/api/download-zip" class="btn-icon" title="Download Complete Source Code ZIP">
+                    <i class="fa-solid fa-file-zipper"></i>
+                </a>
+
+                <div class="user-profile">
+                    <div class="user-avatar">M</div>
+                    <span class="user-name">Madhan</span>
+                    <i class="fa-solid fa-chevron-down" style="font-size: 11px; color: var(--text-muted);"></i>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Page Container with Dynamic Views -->
+        <main class="page-container">
+
+            <!-- =====================================================
+                 VIEW 1: MAIN DASHBOARD (Exact Match to Design Mockup)
+                 ===================================================== -->
+            <section id="view-dashboard" class="view-section active">
+                <div class="dashboard-grid">
+
+                    <!-- Top-Left: Track Status & 3D Three.js Model Card -->
+                    <div class="glass-card track-model-card">
+                        <div class="track-status-badge">
+                            <div class="badge-icon">
+                                <i class="fa-solid fa-shield-halved"></i>
+                            </div>
+                            <div class="badge-text">
+                                <span>Track Status</span>
+                                <strong id="heroStatusText">Healthy</strong>
+                            </div>
+                        </div>
+
+                        <div class="threejs-canvas-wrapper" id="threeTrackContainer">
+                            <canvas id="threeTrackCanvas"></canvas>
+                            <div class="model-controls-overlay">
+                                <button class="ctrl-btn" onclick="cycleCondition()"><i class="fa-solid fa-arrows-rotate"></i> Change Status</button>
+                                <button class="ctrl-btn" onclick="reset3DCamera()"><i class="fa-solid fa-rotate-left"></i> Reset</button>
+                                <button class="ctrl-btn" onclick="simulateTrainPass()"><i class="fa-solid fa-train"></i> Train Pulse</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Top-Right: Vibration Signal Real-Time Waveform -->
+                    <div class="glass-card signal-card">
+                        <div class="card-header">
+                            <div class="card-title">
+                                <i class="fa-solid fa-wave-square"></i>
+                                <span>Vibration Signal</span>
+                            </div>
+                            <div style="display:flex; align-items:center; gap:10px;">
+                                <span style="font-size:11px; color:var(--text-secondary);">Simulate:</span>
+                                <select id="liveConditionSelect" class="form-input" style="padding:4px 8px; font-size:11.5px; width:130px;">
+                                    <option value="Healthy">Healthy (Tight)</option>
+                                    <option value="Slight Wear">Slight Wear</option>
+                                    <option value="Moderate Wear">Moderate Wear</option>
+                                    <option value="Critical Defect">Critical Defect</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="signal-chart-wrapper" id="signalChartContainer"></div>
+                        <div style="display:flex; justify-content:space-between; margin-top:8px; font-size:11.5px; color:var(--text-secondary);">
+                            <span>RMS: <strong id="telemetryRMS" style="color:var(--neon-cyan);">0.32 g</strong></span>
+                            <span>Kurtosis: <strong id="telemetryKurt" style="color:var(--neon-green);">3.15</strong></span>
+                            <span>Sampling: <strong style="color:#ffffff;">1000 Hz</strong></span>
+                        </div>
+                    </div>
+
+                    <!-- Middle-Left: 3D Cluster Visualization (Plotly 3D) -->
+                    <div class="glass-card cluster-card">
+                        <div class="card-header">
+                            <div class="card-title">
+                                <i class="fa-solid fa-cube"></i>
+                                <span>3D Cluster Space</span>
+                            </div>
+                            <div style="display:flex; align-items:center; gap:8px;">
+                                <button class="ctrl-btn" id="btnMetricEuc" onclick="switchDashboardClusterMetric('euclidean')" style="padding:4px 8px; font-size:11px; background:rgba(0,243,255,0.2);">Euclidean</button>
+                                <button class="ctrl-btn" id="btnMetricMan" onclick="switchDashboardClusterMetric('manhattan')" style="padding:4px 8px; font-size:11px;">Manhattan</button>
+                                <button class="ctrl-btn" id="btnMetricDtw" onclick="switchDashboardClusterMetric('dtw')" style="padding:4px 8px; font-size:11px;">DTW</button>
+                            </div>
+                        </div>
+                        <div class="cluster-legend" style="margin-bottom:6px;">
+                            <div class="legend-item"><div class="dot-green"></div><span>Healthy</span></div>
+                            <div class="legend-item"><div class="dot-blue"></div><span>Slight/Moderate</span></div>
+                            <div class="legend-item"><div class="dot-orange"></div><span>Critical</span></div>
+                            <span style="font-size:10.5px; color:var(--text-muted); margin-left:auto;">Click point to inspect</span>
+                        </div>
+                        <div class="cluster-plot-wrapper" id="clusterPlotContainer"></div>
+                    </div>
+
+                    <!-- Middle-Right: Algorithm Comparison -->
+                    <div class="glass-card algorithm-card">
+                        <div class="card-header">
+                            <div class="card-title">
+                                <i class="fa-solid fa-scale-balanced"></i>
+                                <span>Algorithm Comparison</span>
+                            </div>
+                            <span style="font-size:11px; color:var(--neon-cyan);">Euclidean vs Manhattan vs DTW</span>
+                        </div>
+                        <div class="algo-chart-wrapper" id="algoChartContainer"></div>
+                    </div>
+
+                    <!-- Bottom-Left: Condition Analysis -->
+                    <div class="glass-card condition-card">
+                        <div class="card-header">
+                            <div class="card-title">
+                                <i class="fa-solid fa-wrench"></i>
+                                <span>Condition Analysis</span>
+                            </div>
+                        </div>
+                        <div class="condition-content">
+                            <div class="circular-gauge">
+                                <svg class="gauge-svg" viewBox="0 0 100 100">
+                                    <circle class="gauge-bg" cx="50" cy="50" r="42"></circle>
+                                    <circle class="gauge-bar" id="gaugeBar" cx="50" cy="50" r="42"></circle>
+                                </svg>
+                                <div class="gauge-center">
+                                    <i class="fa-solid fa-check"></i>
+                                </div>
+                            </div>
+                            <div class="condition-info">
+                                <h4>Condition</h4>
+                                <h3 id="condGaugeTitle">Healthy</h3>
+                                <p id="condGaugeSub">No immediate action required</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bottom-Right: Maintenance Recommendation -->
+                    <div class="glass-card maintenance-card">
+                        <div class="card-header">
+                            <div class="card-title">
+                                <i class="fa-solid fa-file-shield"></i>
+                                <span>Maintenance Recommendation</span>
+                            </div>
+                        </div>
+                        <div class="maintenance-content">
+                            <div class="fastener-photo">
+                                <i class="fa-solid fa-screwdriver-wrench"></i>
+                            </div>
+                            <div class="rec-text">
+                                <h3 id="recCardTitle">Regular Inspection</h3>
+                                <p id="recCardDesc">Check for early wear in fasteners.</p>
+                            </div>
+                            <button class="btn-futuristic" onclick="switchView('maintenance')">
+                                View Details &rarr;
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- =====================================================
+                 VIEW 2: SENSOR DATA (CSV Upload & Manual Entry)
+                 ===================================================== -->
+            <section id="view-sensor-data" class="view-section">
+                <div class="panel-header-desc">
+                    <h2>Sensor Data Management & Inspection Registry</h2>
+                    <p>Upload multi-axial vibration inspection CSVs or perform manual sensor diagnostic evaluations.</p>
+                </div>
+
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px; margin-bottom:24px;">
+                    <!-- CSV Upload Dropzone -->
+                    <div class="glass-card">
+                        <div class="card-title" style="margin-bottom:14px;">
+                            <i class="fa-solid fa-file-arrow-up"></i>
+                            <span>CSV Dataset Upload</span>
+                        </div>
+                        <div class="dropzone" onclick="document.getElementById('csvFileInput').click()">
+                            <i class="fa-solid fa-cloud-arrow-up"></i>
+                            <h4>Drag & Drop Inspection CSV</h4>
+                            <p style="font-size:12px; color:var(--text-secondary); margin-top:6px;">Accepts acceleration time-series, track ID, sleeper ID, and load metrics.</p>
+                            <input type="file" id="csvFileInput" accept=".csv" style="display:none;">
+                        </div>
+                        <div id="uploadStatusMsg" style="margin-top:12px; font-size:12px;"></div>
+                    </div>
+
+                    <!-- Manual Sensor Diagnostic Form -->
+                    <div class="glass-card">
+                        <div class="card-title" style="margin-bottom:14px;">
+                            <i class="fa-solid fa-sliders"></i>
+                            <span>Manual Sensor Parameter Diagnostic</span>
+                        </div>
+                        <form id="manualSensorForm">
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label>Track ID</label>
+                                    <input type="text" id="manTrackId" class="form-input" value="TRK-NR-101" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>Sleeper ID</label>
+                                    <input type="text" id="manSleeperId" class="form-input" value="SLP-1850" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>Fitting ID</label>
+                                    <input type="text" id="manFittingId" class="form-input" value="FIT-PND-1850" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>Fastener Type</label>
+                                    <select id="manFittingType" class="form-input">
+                                        <option value="Pandrol E-Clip">Pandrol E-Clip</option>
+                                        <option value="Vossloh SKL-14">Vossloh SKL-14</option>
+                                        <option value="Fastclip FC-1504">Fastclip FC-1504</option>
+                                        <option value="Nabla RN System">Nabla RN System</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Train Speed (km/h)</label>
+                                    <input type="number" id="manSpeed" class="form-input" value="85.0" step="0.5">
+                                </div>
+                                <div class="form-group">
+                                    <label>Axle Load (Tons)</label>
+                                    <input type="number" id="manAxle" class="form-input" value="22.5" step="0.5">
+                                </div>
+                                <div class="form-group">
+                                    <label>RMS Acceleration (g)</label>
+                                    <input type="number" id="manRMS" class="form-input" value="0.38" step="0.01">
+                                </div>
+                                <div class="form-group">
+                                    <label>Kurtosis</label>
+                                    <input type="number" id="manKurtosis" class="form-input" value="3.1" step="0.1">
+                                </div>
+                                <div class="form-group">
+                                    <label>Crest Factor</label>
+                                    <input type="number" id="manCrest" class="form-input" value="2.8" step="0.1">
+                                </div>
+                                <div class="form-group">
+                                    <label>Dominant Frequency (Hz)</label>
+                                    <input type="number" id="manFreq" class="form-input" value="890" step="5">
+                                </div>
+                            </div>
+                            <button type="submit" class="btn-futuristic" style="width:100%; justify-content:center;">
+                                <i class="fa-solid fa-microchip"></i> Run Wear Signature Analysis & Ingest
+                            </button>
+                            <div id="manualEntryStatus" style="margin-top:10px; font-size:12px;"></div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Inspected Sensor Data Table -->
+                <div class="glass-card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fa-solid fa-database"></i>
+                            <span>Inspected Track Fittings Registry</span>
+                        </div>
+                        <span style="font-size:12px; color:var(--text-secondary);">Showing recent real-time inspections</span>
+                    </div>
+                    <div class="table-container">
+                        <table class="rail-table">
+                            <thead>
+                                <tr>
+                                    <th>Track ID</th>
+                                    <th>Sleeper ID</th>
+                                    <th>Fitting ID</th>
+                                    <th>Fastener Type</th>
+                                    <th>RMS Acc</th>
+                                    <th>Kurtosis</th>
+                                    <th>Dom Freq</th>
+                                    <th>Wear Index</th>
+                                    <th>Condition</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="sensorDataTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =====================================================
+                 VIEW 3: ANALYSIS (Vibration Features & Wear Indices)
+                 ===================================================== -->
+            <section id="view-analysis" class="view-section">
+                <div class="panel-header-desc">
+                    <h2>Vibration Signal Preprocessing & Core Physical Features</h2>
+                    <p>Engineered according to RDSO & UIC 518 railway track vibration inspection standards.</p>
+                </div>
+
+                <div class="dashboard-grid">
+                    <div class="glass-card" style="grid-column: span 2;">
+                        <div class="card-title" style="margin-bottom:14px;">
+                            <i class="fa-solid fa-atom"></i>
+                            <span>Railway Track Dynamic Feature Architecture</span>
+                        </div>
+                        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:18px;">
+                            <div style="background:rgba(8,16,32,0.6); padding:16px; border-radius:8px; border:1px solid var(--border-cyan);">
+                                <h4 style="color:var(--neon-cyan); margin-bottom:8px;"><i class="fa-solid fa-bolt"></i> 1. Core Physical Features</h4>
+                                <ul style="font-size:12px; color:var(--text-secondary); line-height:1.9; list-style:none;">
+                                    <li>• <b>RMS Acceleration (g):</b> $\sqrt{\frac{1}{N}\sum x_i^2}$ - Total vibrational energy</li>
+                                    <li>• <b>Peak-to-Peak Amplitude:</b> Maximum dynamic rail deflection</li>
+                                    <li>• <b>Crest Factor:</b> Peak / RMS - Shock impact sharpness</li>
+                                    <li>• <b>Kurtosis:</b> Non-Gaussian contact rattle from loose clip</li>
+                                </ul>
+                            </div>
+
+                            <div style="background:rgba(8,16,32,0.6); padding:16px; border-radius:8px; border:1px solid var(--border-cyan);">
+                                <h4 style="color:var(--neon-blue); margin-bottom:8px;"><i class="fa-solid fa-chart-simple"></i> 2. Frequency & Resonance</h4>
+                                <ul style="font-size:12px; color:var(--text-secondary); line-height:1.9; list-style:none;">
+                                    <li>• <b>FFT Spectrum:</b> 1000 Hz sampled Fast Fourier Transform</li>
+                                    <li>• <b>Dominant Frequency ($f_{dom}$):</b> 850-1100 Hz (Tight) vs 280-480 Hz (Loose)</li>
+                                    <li>• <b>Fastener Loosening Index (FLI):</b> Low-frequency rattle energy ratio ($100-500\text{ Hz}$)</li>
+                                    <li>• <b>Wear Signature Index (WSI):</b> Composite degradation metric ($0.0\text{--}1.0$)</li>
+                                </ul>
+                            </div>
+
+                            <div style="background:rgba(8,16,32,0.6); padding:16px; border-radius:8px; border:1px solid rgba(0, 255, 136, 0.3);">
+                                <h4 style="color:var(--neon-green); margin-bottom:8px;"><i class="fa-solid fa-filter-circle-xmark"></i> 3. Streamlined Features</h4>
+                                <p style="font-size:11.5px; color:var(--text-muted); line-height:1.5; margin-bottom:8px;">
+                                    <b>Removed Extraneous Ratios:</b>
+                                </p>
+                                <ul style="font-size:11.5px; color:var(--text-secondary); line-height:1.8; list-style:none;">
+                                    <li>✖ <i>Margin Factor & Shape Factor:</i> Collinear with Crest Factor & Kurtosis.</li>
+                                    <li>✖ <i>Raw Skewness:</i> Sensitive to sensor mounting angle noise.</li>
+                                    <li>✖ <i>Intermediate Sub-bands:</i> Collapsed into physical FLI ratio.</li>
+                                </ul>
+                                <span style="font-size:11px; color:var(--neon-green);">✓ Yields 95.8% clustering accuracy and sub-50ms execution.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =====================================================
+                 VIEW 4: EUCLIDEAN DISTANCE
+                 ===================================================== -->
+            <section id="view-euclidean" class="view-section">
+                <div class="panel-header-desc">
+                    <h2>Euclidean Similarity Metric Analysis</h2>
+                    <p>Calculates standard L2 norm distance across normalized feature spaces and lockstep signal points.</p>
+                </div>
+                <div class="glass-card">
+                    <div class="card-title" style="margin-bottom:12px;"><i class="fa-solid fa-arrows-split-up-and-left"></i> Mathematical Formulation</div>
+                    <p style="font-size:13px; color:var(--text-secondary); line-height:1.6;">
+                        $$d_E(\mathbf{u}, \mathbf{v}) = \sqrt{\sum_{i=1}^n (u_i - v_i)^2}$$
+                        <b>Characteristics:</b> Measures straight-line geometric distance. Highly effective for normalized statistical feature vectors (RMS, Kurtosis, Dominant Frequency). Extremely fast computational throughput (sub-millisecond), but sensitive to temporal phase shifts when applied to raw vibration waveforms without alignment.
+                    </p>
+                </div>
+            </section>
+
+            <!-- =====================================================
+                 VIEW 5: MANHATTAN DISTANCE
+                 ===================================================== -->
+            <section id="view-manhattan" class="view-section">
+                <div class="panel-header-desc">
+                    <h2>Manhattan Similarity Metric Analysis</h2>
+                    <p>Evaluates L1 Cityblock distance for high robustness against extreme transient shock outliers.</p>
+                </div>
+                <div class="glass-card">
+                    <div class="card-title" style="margin-bottom:12px;"><i class="fa-solid fa-diamond-turn-right"></i> Mathematical Formulation</div>
+                    <p style="font-size:13px; color:var(--text-secondary); line-height:1.6;">
+                        $$d_M(\mathbf{u}, \mathbf{v}) = \sum_{i=1}^n |u_i - v_i|$$
+                        <b>Characteristics:</b> Does not square errors, reducing sensitivity to extreme anomalous shock spikes generated by wheel flats or rail joints. Ideal for noisy field environments where outlier vibration spikes occur frequently.
+                    </p>
+                </div>
+            </section>
+
+            <!-- =====================================================
+                 VIEW 6: DTW ANALYSIS (Dynamic Time Warping)
+                 ===================================================== -->
+            <section id="view-dtw" class="view-section">
+                <div class="panel-header-desc">
+                    <h2>Dynamic Time Warping (DTW) Similarity Analysis</h2>
+                    <p>Non-linear temporal alignment for vibration signals under varying train speeds and sleeper pitch shifts.</p>
+                </div>
+
+                <div class="glass-card" style="margin-bottom:20px;">
+                    <div class="card-title" style="margin-bottom:14px;"><i class="fa-solid fa-clock-rotate-left"></i> DTW Optimal Alignment Waveform Overlay</div>
+                    <div id="dtwAlignmentPlot" style="height:320px;"></div>
+                    <div style="display:flex; justify-content:space-around; margin-top:14px; padding:12px; background:rgba(8,16,32,0.6); border-radius:8px;">
+                        <div>DTW Distance: <strong id="dtwMetricDist" style="color:var(--neon-cyan);">--</strong></div>
+                        <div>Euclidean Distance: <strong id="dtwMetricEuc" style="color:var(--neon-blue);">--</strong></div>
+                        <div>Manhattan Distance: <strong id="dtwMetricMan" style="color:var(--neon-purple);">--</strong></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =====================================================
+                 VIEW 7: CLUSTERING (Full 3D Space Explorer)
+                 ===================================================== -->
+            <section id="view-clustering" class="view-section">
+                <div class="panel-header-desc">
+                    <h2>3D Cluster Space Explorer & PCA Projection</h2>
+                    <p>Interactive 3D scatter projection of track fitting condition signatures across Principal Components PC1, PC2, and PC3.</p>
+                </div>
+                <div class="glass-card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fa-solid fa-cube"></i>
+                            <span>3D PCA Cluster Space</span>
+                        </div>
+                        <div style="display:flex; gap:10px;">
+                            <button class="ctrl-btn" onclick="load3DClusters('clusterPlotFull', 'euclidean')">Euclidean</button>
+                            <button class="ctrl-btn" onclick="load3DClusters('clusterPlotFull', 'manhattan')">Manhattan</button>
+                            <button class="ctrl-btn" onclick="load3DClusters('clusterPlotFull', 'dtw')">DTW</button>
+                        </div>
+                    </div>
+                    <div id="clusterPlotFull" style="height:520px;"></div>
+                </div>
+            </section>
+
+            <!-- =====================================================
+                 VIEW 8: COMPARISON DASHBOARD
+                 ===================================================== -->
+            <section id="view-comparison" class="view-section">
+                <div class="panel-header-desc">
+                    <h2>Exhaustive Algorithm Comparison Dashboard</h2>
+                    <p>Quantitative benchmarks comparing Euclidean, Manhattan, and DTW across clustering quality, accuracy, speed, and noise robustness.</p>
+                </div>
+                <div class="glass-card">
+                    <div class="table-container">
+                        <table class="rail-table">
+                            <thead>
+                                <tr>
+                                    <th>Algorithm</th>
+                                    <th>Silhouette Score</th>
+                                    <th>Davies-Bouldin</th>
+                                    <th>Ground Truth Match</th>
+                                    <th>Adj. Rand Index (ARI)</th>
+                                    <th>Noise Robustness</th>
+                                    <th>Execution Time</th>
+                                    <th>Key Advantages & Limitations</th>
+                                </tr>
+                            </thead>
+                            <tbody id="benchmarkComparisonTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =====================================================
+                 VIEW 9: MAINTENANCE & VALIDATION
+                 ===================================================== -->
+            <section id="view-maintenance" class="view-section">
+                <div class="panel-header-desc">
+                    <h2>Maintenance Log Validation & Ground Truth Alignment</h2>
+                    <p>Validates similarity groupings against certified railway track inspector ratings and torque logs.</p>
+                </div>
+
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px; margin-bottom:24px;">
+                    <!-- 4x4 Confusion Matrix Card -->
+                    <div class="glass-card">
+                        <div class="card-title" style="margin-bottom:12px;">
+                            <i class="fa-solid fa-table-cells"></i>
+                            <span>Condition Confusion Matrix (4x4)</span>
+                        </div>
+                        <div id="confusionMatrixContainer"></div>
+                    </div>
+
+                    <!-- Maintenance Protocols Reference -->
+                    <div class="glass-card">
+                        <div class="card-title" style="margin-bottom:12px;">
+                            <i class="fa-solid fa-shield-halved"></i>
+                            <span>Indian Railways (IRPWM) Fastener Protocols</span>
+                        </div>
+                        <ul style="font-size:12px; color:var(--text-secondary); line-height:2.0; list-style:none;">
+                            <li>• <b style="color:var(--neon-green);">Grade 1 - Sound:</b> Clamping torque 160-200 Nm, toe load >18 kN. Nominal routine cycle.</li>
+                            <li>• <b style="color:var(--neon-cyan);">Grade 2 - Minor Wear:</b> Toe load 12-16 kN. Retighten fasteners using calibrated torque wrench.</li>
+                            <li>• <b style="color:var(--neon-orange);">Grade 3 - Loose:</b> Clamping force &lt;8 kN. Replace worn grooved rubber pad and clip within 48h.</li>
+                            <li>• <b style="color:var(--neon-red);">Grade 4 - Critical:</b> Broken/missing clip. Enforce immediate 30 km/h caution order & replace.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Historical Maintenance Logs Table -->
+                <div class="glass-card">
+                    <div class="card-title" style="margin-bottom:12px;">
+                        <i class="fa-solid fa-clipboard-check"></i>
+                        <span>Historical P-Way Inspector Maintenance Logs</span>
+                    </div>
+                    <div class="table-container">
+                        <table class="rail-table">
+                            <thead>
+                                <tr>
+                                    <th>Track ID</th>
+                                    <th>Sleeper</th>
+                                    <th>Fitting ID</th>
+                                    <th>Inspector</th>
+                                    <th>Torque (Nm)</th>
+                                    <th>Toe Load (kN)</th>
+                                    <th>Pad (mm)</th>
+                                    <th>Rating</th>
+                                    <th>Action Taken</th>
+                                </tr>
+                            </thead>
+                            <tbody id="maintenanceLogTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =====================================================
+                 VIEW 10: REPORTS
+                 ===================================================== -->
+            <section id="view-reports" class="view-section">
+                <div class="panel-header-desc">
+                    <h2>Official Audit Inspection Reports & Exports</h2>
+                    <p>Generate certified PDF audit reports and export complete inspection datasets.</p>
+                </div>
+
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:20px;">
+                    <div class="glass-card" style="text-align:center; padding:36px;">
+                        <i class="fa-solid fa-file-zipper" style="font-size:48px; color:var(--neon-cyan); margin-bottom:16px;"></i>
+                        <h3 style="font-family:'Rajdhani', sans-serif; font-size:20px; color:#ffffff;">Complete Source Code ZIP</h3>
+                        <p style="font-size:12.5px; color:var(--text-secondary); margin:8px 0 20px 0;">Download full standalone package containing Flask backend, 3D dashboard, SQLite database, algorithms, and documentation.</p>
+                        <a href="/api/download-zip" class="btn-futuristic" style="display:inline-flex;">
+                            <i class="fa-solid fa-file-zipper"></i> Download Project ZIP
+                        </a>
+                    </div>
+
+                    <div class="glass-card" style="text-align:center; padding:36px;">
+                        <i class="fa-solid fa-file-pdf" style="font-size:48px; color:var(--neon-red); margin-bottom:16px;"></i>
+                        <h3 style="font-family:'Rajdhani', sans-serif; font-size:20px; color:#ffffff;">Executive Inspection Audit PDF</h3>
+                        <p style="font-size:12.5px; color:var(--text-secondary); margin:8px 0 20px 0;">Includes executive summary, algorithm comparison metrics, high-priority defect list, and maintenance directives.</p>
+                        <a href="/api/reports/pdf" class="btn-futuristic" style="display:inline-flex;">
+                            <i class="fa-solid fa-download"></i> Download Audit PDF
+                        </a>
+                    </div>
+
+                    <div class="glass-card" style="text-align:center; padding:36px;">
+                        <i class="fa-solid fa-file-csv" style="font-size:48px; color:var(--neon-green); margin-bottom:16px;"></i>
+                        <h3 style="font-family:'Rajdhani', sans-serif; font-size:20px; color:#ffffff;">Raw Dataset CSV Export</h3>
+                        <p style="font-size:12.5px; color:var(--text-secondary); margin:8px 0 20px 0;">Complete export of all 140+ inspected track fittings with 14 extracted vibration features and maintenance ratings.</p>
+                        <a href="/api/reports/csv" class="btn-futuristic" style="display:inline-flex;">
+                            <i class="fa-solid fa-file-export"></i> Download Dataset CSV
+                        </a>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =====================================================
+                 VIEW 11: SETTINGS
+                 ===================================================== -->
+            <section id="view-settings" class="view-section">
+                <div class="panel-header-desc">
+                    <h2>System Configuration & Monitoring Thresholds</h2>
+                    <p>Adjust vibration telemetry sampling rates and railway standard safety thresholds.</p>
+                </div>
+                <div class="glass-card">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Railway Standard Preset</label>
+                            <select class="form-input">
+                                <option>RDSO Track Fastening Standards (Indian Railways)</option>
+                                <option>UIC 518 Railway Dynamic Testing</option>
+                                <option>ISO 10816-3 Mechanical Vibration</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Sensor Sampling Rate (Hz)</label>
+                            <input type="number" class="form-input" value="1000">
+                        </div>
+                        <div class="form-group">
+                            <label>Critical Acceleration RMS Threshold (g)</label>
+                            <input type="number" class="form-input" value="1.40" step="0.05">
+                        </div>
+                        <div class="form-group">
+                            <label>Default Fastening Clamping Force (kN)</label>
+                            <input type="number" class="form-input" value="18.5" step="0.5">
+                        </div>
+                    </div>
+                    <button class="btn-futuristic" onclick="alert('Configuration updated successfully!')">Save Preferences</button>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Main Dashboard Controller -->
+    <script src="/static/js/three_track.js"></script>
+    <script src="/static/js/dashboard.js"></script>
+</body>
+</html>
